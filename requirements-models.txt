@@ -1,0 +1,15 @@
+# Optional native Windows CUDA transcription. Run AFTER Start-VoiceDesk.cmd -InstallOnly.
+# From this directory, with uv on PATH (or substitute .\data\uv.exe for uv):
+# uv pip install --python .venv\Scripts\python.exe --index-url https://download.pytorch.org/whl/cu128 torch==2.11.0 torchaudio==2.11.0
+# uv pip install --python .venv\Scripts\python.exe -r requirements-models.txt
+# The above installs libraries only. Supply your own licensed weights:
+# models/moss/ (MOSS-Transcribe-Diarize-HF) or models/qwen17/ or models/qwen06/
+# (Qwen3-ASR) plus models/aligner/ (Qwen3 ForcedAligner) for Qwen.
+# Qwen and aligner folders need READY.txt once their downloads are complete.
+# models/official/campplus-zh-en-16k-advanced.onnx for speaker embeddings
+# models/official/pyannote-segmentation-3.0-fp32.onnx for Qwen diarization
+-r requirements.txt
+transformers==5.27.0
+accelerate==1.16.0
+safetensors==0.8.0
+sherpa-onnx==2.0.4

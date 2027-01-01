@@ -1,0 +1,10 @@
+fastapi==0.168.5
+httpx==0.29.0
+pydantic==2.14.4
+python-multipart==0.0.37
+uvicorn==0.58.0
+numpy==2.5.5
+scipy==1.18.1
+soundfile==0.14.0
+av==19.1.0
+psutil==7.2.2
