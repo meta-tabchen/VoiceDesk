@@ -264,7 +264,7 @@ def cluster_audio(rid, label, selected_ids=None):
     parts = [samples[int(s["start"]*sr):int(s["end"]*sr)] for s in selected]
     return np.concatenate(parts)[:30*sr]
 
-app = FastAPI(title="VoiceDesk Local", version="0.1.0")
+app = FastAPI(title="VoiceDesk Local", version="0.2.0-rc.3")
 from setup_routes import router as setup_router
 app.include_router(setup_router)
 
@@ -343,14 +343,11 @@ def registration_status(sid: str):
 
 @app.get("/api/status")
 def status():
-    try:
-        import torch
-        cuda = os.getenv("VOICEDESK_OSS_CPU") != "1" and torch.cuda.is_available()
-        gpu = torch.cuda.get_device_name(0) if cuda else None
-    except ImportError:
-        cuda, gpu = False, None
+    from idle_hardware import idle_hardware
+    torch_installed, gpu = idle_hardware()
+    cuda = gpu is not None
     from parity_routes import DEFAULT_ARCHIVE_DB, RETAINED_ARCHIVE_DB
-    qwen_available = ("torch" in locals() and SPEAKER_PATH.is_file()
+    qwen_available = (torch_installed and SPEAKER_PATH.is_file()
                       and (SPEAKER_PATH.parent/"pyannote-segmentation-3.0-fp32.onnx").is_file()
                       and (machine.MODELS/"aligner"/"READY.txt").is_file())
     return {"qwen_available":qwen_available,"archive_ready":any(p.is_file() for p in (DEFAULT_ARCHIVE_DB, RETAINED_ARCHIVE_DB)),"cuda":cuda,"gpu":gpu,"model":DEFAULT_MODEL,"qwen17_ready":(machine.MODELS/"qwen17"/"READY.txt").is_file(),"qwen06_ready":(machine.MODELS/"qwen06"/"READY.txt").is_file(),"aligner_ready":(machine.MODELS/"aligner"/"READY.txt").is_file(),"backend":"sglang-dflash" if ACCEL_ENABLED else "native-transformers","moss_loaded":_model is not None,"accel_configured":ACCEL_ENABLED,"gpu_benchmark":GPU_BENCHMARK_FLAG.exists(),"history_vllm_reserved":history_vllm_reserved(DATA),"local_import_profile":local_queue.PROFILE if local_queue.configured(ROOT) else None,"local_import_queue":local_queue.queue_counts(ROOT),"moss_ready":(MODEL_PATH/"model.safetensors").is_file(),"speaker_model":SPEAKER_PATH.is_file()}

@@ -6,7 +6,7 @@
 
 [![Windows checks](https://github.com/meta-tabchen/VoiceDesk/actions/workflows/windows.yml/badge.svg)](https://github.com/meta-tabchen/VoiceDesk/actions/workflows/windows.yml) [![License MIT](https://img.shields.io/badge/license-MIT-25785b)](LICENSE)
 
-**[Download for Windows x64](https://github.com/meta-tabchen/VoiceDesk/releases/download/v0.2.0-rc.2/VoiceDesk-v0.2.0-rc.2.zip)** · [Quick start](#quick-start) · [Model experiments](docs/experiments.en.md) · [Release notes](https://github.com/meta-tabchen/VoiceDesk/releases/tag/v0.2.0-rc.2)
+**[Download for Windows x64](https://github.com/meta-tabchen/VoiceDesk/releases/download/v0.2.0-rc.3/VoiceDesk-v0.2.0-rc.3.zip)** · [Quick start](#quick-start) · [Model experiments](docs/experiments.en.md) · [Release notes](https://github.com/meta-tabchen/VoiceDesk/releases/tag/v0.2.0-rc.3)
 
 Who promised a first draft by Friday? Search your synced archive for “first draft”, open the matching hour and click a timestamp to hear the conversation around it. If you remember the person better than the wording, start from their profile.
 
@@ -19,7 +19,7 @@ Who promised a first draft by Friday? Search your synced archive for “first dr
 - **Trace a recap back to the source.** Browse by day or hour, read synced reflections and replay the exact passage. New recaps require a separately configured local AI service.
 - **Start with a single file.** Transcribe locally, correct the text and export Markdown without an Auday account or cloud API key. Try Qwen on CPU or MOSS on compatible NVIDIA hardware.
 
-> **v0.2.0-rc.2 · Community preview** with a Chinese interface. VoiceDesk is independent of Auday. Phone sync has been tested with simulated records. End-to-end pairing with a physical phone still needs verification.
+> **v0.2.0-rc.3 · Community preview** with a Chinese interface. VoiceDesk is independent of Auday. Phone sync has been tested with simulated records. End-to-end pairing with a physical phone still needs verification.
 
 ## Which desktop tool fits?
 
@@ -48,7 +48,7 @@ Automatic archive re-transcription needs a separate GPU worker and a verified BF
 
 ## Quick start
 
-[Download the ZIP](https://github.com/meta-tabchen/VoiceDesk/releases/download/v0.2.0-rc.2/VoiceDesk-v0.2.0-rc.2.zip) and extract it to a new writable folder outside cloud sync. Initial setup needs internet access and prepares uv and Python.
+[Download the ZIP](https://github.com/meta-tabchen/VoiceDesk/releases/download/v0.2.0-rc.3/VoiceDesk-v0.2.0-rc.3.zip) and extract it to a new writable folder outside cloud sync. Initial setup needs internet access and prepares uv and Python.
 
 | Goal | Run | Installs |
 | --- | --- | --- |
@@ -59,6 +59,12 @@ Automatic archive re-transcription needs a separate GPU worker and a verified BF
 Open [the local workspace](http://127.0.0.1:18765/). Once the models are ready, select **本机录音 → 导入音频** and import 10–20 seconds of clear speech you have permission to process. Click a timestamp to check the audio.
 
 Use `Start-VoiceDesk.cmd` for later launches. Closing the window can leave the service running. After jobs finish, run `.\Start-VoiceDesk.cmd -Stop` to stop it.
+
+### Does it use my GPU while idle?
+
+Opening VoiceDesk or reading the status page does not load PyTorch or reserve a CUDA context. The dedicated desktop window requests software rendering. Sync checks and file transfers do not need model inference. New audio can trigger GPU work when automatic processing is configured. Running transcription or starting a local AI server can keep models in memory after a job. To release them, stop the AI service and close the workspace server once tasks finish.
+
+The GPU name is a driver hint. A real transcription job verifies CUDA support. [How to check idle GPU use](docs/experiments.en.md#idle-gpu-check)
 
 ## Hardware and privacy
 

@@ -15,6 +15,7 @@ def test_clean_install():
                        env={**os.environ, "PYTHONPATH":str(Path(temp)/"voicedesk"), "PYTHONUTF8":"1"})
 
 CHECK = """
+import sys
 import app
 from fastapi.testclient import TestClient
 from pathlib import Path
@@ -22,6 +23,8 @@ origin = "http://127.0.0.1:18765"
 with TestClient(app.app,base_url=origin) as c:
     assert c.get("/").status_code == 200
     assert c.get("/api/status").json()["archive_ready"] is False
+    assert not c.get("/api/status").json()["moss_loaded"]
+    assert "torch" not in sys.modules
     assert c.get("/api/recordings").json() == []
     assert c.get("/api/voice-terms").json()["lines"] == []
     assert c.get("/api/setup",headers={"Host":"invalid.example"}).status_code == 403

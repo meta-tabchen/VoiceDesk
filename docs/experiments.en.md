@@ -51,3 +51,13 @@ For your own evaluation, separate enrollment and test recordings, include unfami
 [Simulated tests](../tests/test_auto_sync.py) cover discovery, limited permissions, new snapshots, interrupted downloads, duplicate jobs and triggering processing after disconnect. Physical pairing and network-specific discovery still need field testing.
 
 Only synthetic examples, methods and aggregates are published. No private recordings, transcripts, identity mappings or embeddings are included.
+
+## Idle GPU check
+
+After launch and before your first transcription, run this in PowerShell. Expect an unloaded model and zero CUDA modules in the workspace server. This measures the server process only. Other programs and desktop rendering can still consume GPU memory.
+
+```powershell
+$serverId = (Get-NetTCPConnection -LocalPort 18765 -State Listen).OwningProcess
+(Invoke-RestMethod http://127.0.0.1:18765/api/status).moss_loaded
+@((Get-Process -Id $serverId).Modules | Where-Object ModuleName -Match 'torch|nvcuda|cudart|cublas|cudnn').Count
+```

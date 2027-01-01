@@ -87,7 +87,7 @@ function Open-VoiceDeskWindow {
             if (!$base) { continue }
             $browser = Join-Path $base $exe
             if (Test-Path -LiteralPath $browser) {
-                Start-Process -FilePath $browser -ArgumentList @("--app=$url/", ('--user-data-dir="{0}"' -f $profileDir), '--no-first-run', '--no-default-browser-check', '--disable-sync')
+                Start-Process -FilePath $browser -ArgumentList @("--app=$url/", ('--user-data-dir="{0}"' -f $profileDir), '--no-first-run', '--no-default-browser-check', '--disable-sync', '--disable-gpu', '--disable-gpu-compositing')
                 for ($i = 0; $i -lt 20; $i++) {
                     Start-Sleep -Milliseconds 500
                     if (Get-VoiceDeskWindow) { break }

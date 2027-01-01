@@ -6,7 +6,7 @@
 
 [![Windows checks](https://github.com/meta-tabchen/VoiceDesk/actions/workflows/windows.yml/badge.svg)](https://github.com/meta-tabchen/VoiceDesk/actions/workflows/windows.yml) [![License MIT](https://img.shields.io/badge/license-MIT-25785b)](LICENSE)
 
-**[下载 Windows 预览版](https://github.com/meta-tabchen/VoiceDesk/releases/download/v0.2.0-rc.2/VoiceDesk-v0.2.0-rc.2.zip)** · [快速开始](#快速开始) · [模型怎么选](docs/experiments.md)
+**[下载 Windows 预览版](https://github.com/meta-tabchen/VoiceDesk/releases/download/v0.2.0-rc.3/VoiceDesk-v0.2.0-rc.3.zip)** · [快速开始](#快速开始) · [模型怎么选](docs/experiments.md)
 
 用 iPhone 录了一天，在 Windows 上怎么找到某个人说的那句话？配对后打开 Auday 接入页，VoiceDesk 会自动同步新增录音。打开「人物」，选中已命名的说话人，沿时间线点回原声。
 
@@ -21,7 +21,7 @@
 - **从一天缩小到一句话。** 用 Auday 的人可以按天、按小时浏览同步档案，读回顾，再回到原话核对。生成新回顾需要另配本地 AI 服务。
 - **普通电脑也能开始。** CPU 可用 Qwen，兼容的 NVIDIA 显卡可选 MOSS。两条路径怎么选，见[实测结果与复测步骤](docs/experiments.md)。
 
-> **v0.2.0-rc.2 · 独立社区项目**　与 Auday 官方无隶属关系。手机同步已做模拟测试，真机配对仍待验证。单独导入的文件和手机时间线分开管理。
+> **v0.2.0-rc.3 · 独立社区项目**　与 Auday 官方无隶属关系。手机同步已做模拟测试，真机配对仍待验证。单独导入的文件和手机时间线分开管理。
 
 ## 已经在用 Auday，为什么还要装 VoiceDesk？
 
@@ -50,7 +50,7 @@
 
 ## 快速开始
 
-[下载 ZIP](https://github.com/meta-tabchen/VoiceDesk/releases/download/v0.2.0-rc.2/VoiceDesk-v0.2.0-rc.2.zip)，解压到 Windows x64 上的独立可写目录。避免使用云盘同步目录，也不要覆盖现有资料库。首次安装需要联网，脚本会自动准备 uv 和 Python。
+[下载 ZIP](https://github.com/meta-tabchen/VoiceDesk/releases/download/v0.2.0-rc.3/VoiceDesk-v0.2.0-rc.3.zip)，解压到 Windows x64 上的独立可写目录。避免使用云盘同步目录，也不要覆盖现有资料库。首次安装需要联网，脚本会自动准备 uv 和 Python。
 
 | 使用方式 | 在项目目录中操作 | 会安装什么 |
 | --- | --- | --- |
@@ -61,6 +61,12 @@
 安装完成后，打开 [本机工作台](http://127.0.0.1:18765/)。装好模型后，建议先导入一段 **10 到 20 秒**的清晰单人录音。看到转录后，点时间戳核对原声。没有手机也能走完这一步。
 
 日常双击 `Start-VoiceDesk.cmd`。**关闭窗口后服务仍可能运行。** 等任务结束，再用 `.\Start-VoiceDesk.cmd -Stop` 停止本目录的服务。切换到 CPU 时用 `.\Start-VoiceDesk.cmd -CPU` 重新启动。
+
+### 开着工作台会占显存吗？
+
+启动和刷新状态页时，服务不会加载 PyTorch 或创建 CUDA 上下文。独立窗口请求使用软件渲染。检查同步状态和传输文件无需模型推理。已配置自动处理时，新增录音可触发 GPU 任务。转录或启动本地 AI 后，模型可能继续驻留。需要释放显存时，先停本地 AI 服务，再等任务完成后关闭工作台服务。
+
+界面中的显卡型号来自驱动查询，实际 CUDA 能力在运行任务时验证。[如何检查待机显存](docs/experiments.md#待机显存检查)
 
 ## 设备与空间
 

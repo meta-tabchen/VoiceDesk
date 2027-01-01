@@ -55,3 +55,13 @@
 [自动同步测试](../tests/test_auto_sync.py) · [同步实现](../voicedesk/auday_auto_sync.py) · [后续处理条件](../voicedesk/post_sync_history.py)
 
 公开内容只包含合成示例、测试方法和汇总结果。私有测试不提供原音、文字、身份映射或声纹向量。
+
+## 待机显存检查
+
+启动后、提交第一段音频前运行以下 PowerShell 命令。预期模型尚未加载，服务进程的 CUDA 模块数为 0。该检查只针对 VoiceDesk 服务进程，不统计其他程序或显示器占用。
+
+```powershell
+$serverId = (Get-NetTCPConnection -LocalPort 18765 -State Listen).OwningProcess
+(Invoke-RestMethod http://127.0.0.1:18765/api/status).moss_loaded
+@((Get-Process -Id $serverId).Modules | Where-Object ModuleName -Match 'torch|nvcuda|cudart|cublas|cudnn').Count
+```
