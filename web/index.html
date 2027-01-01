@@ -220,7 +220,7 @@ function homeLastHour(){
 function refreshHomeRelease(force=false){
  if(homeReleaseJob)return homeReleaseJob;
  if(!force&&homeRelease&&Date.now()-homeReleaseTime<8000)return Promise.resolve();
- homeReleaseJob=optional('/api/voice-release',3500).then(value=>{
+ homeReleaseJob=optional('/api/voice-release',120000).then(value=>{
   homeReleaseStale=!Array.isArray(value?.days);
   if(!homeReleaseStale){homeRelease=value;homeReleaseTime=Date.now()}
  }).finally(()=>{homeReleaseJob=null});
@@ -469,6 +469,9 @@ function drawHomeOverviewFacts(data){
   actions.append(btn('返回最近发言',()=>chooseHomeDay(latest,'latest'),'home-open-last ghost','left'))
  }
  if(ready&&hasData)actions.append(btn('每日回顾',openDayReflection,'small ghost home-review-link'));
+ if(!homeRelease&&homeReleaseJob&&!homeReleaseStale){
+  intro.append(el('p','正在核对本机声纹，完成后自动更新。','muted'))
+ }
  if(data?.dayError||data?.error||homeReleaseStale){
   const message=data?.dayError?ready?'当天记录未能更新，显示上次结果':'当天记录读取失败':data?.error?'手机记录暂不可读':homeRelease?'声纹统计未更新':'声纹统计暂不可读';
   intro.append(add(el('div',undefined,'home-read-error'),el('span',message),btn('重试',retryHomeDay,'small ghost','refresh')))
@@ -810,7 +813,13 @@ async function showOverview(token){
  let returning=homeOpened;
  if(!homeOpened){
   let waiting=loading();waiting.setAttribute('role','status');$('content').replaceChildren(waiting);
-  await refreshHomeRelease();
+  const firstStats=refreshHomeRelease();
+  const showDay=new URLSearchParams(location.search).has('hour')?await firstStats:await Promise.race([firstStats.then(()=>false),new Promise(done=>setTimeout(()=>done(true),1500))]);
+  if(showDay)firstStats.then(()=>{
+   if(token!==seq||active!=='overview'||!homeOpened)return;
+   const data=homeDays.get(homeSelected);
+   drawHomeDate();drawHomeHours(data?.day,data?.dayError);drawHomeOverviewFacts(data);drawHomeRecent(data)
+  });
   if(token!==seq||active!=='overview')return;
   const latest=homeLatestDate();
   homeSelected=latest||dkey(new Date());homeNewestFirst=!!latest;homeOpened=true
@@ -1053,8 +1062,8 @@ async function renderSpeakers(token=seq,scope=personScope,retain=null){
  };
  filter.value=retain?.filter||'';
  const groupPicker=vdContextPicker(filter);roster.append(titleBar,totals,toolbar,filter,groupPicker,names);if(scope==='collecting')roster.append(el('p','单日发言超过 7 分钟才成为候选','sl-muted'));roster.append(grid);shell.append(roster,detail);c.append(shell);drawTabs();applyTotals();detail.append(loading());
- const read=async v=>{let rows=await optional('/api/history/speakers?scope='+encodeURIComponent(v),12000);if(!requestValid()||!Array.isArray(rows))return;successful++;grouped[v]=rows;if(v in counts)counts[v]=rows.length;if(v==='all'){counts.confirmed=rows.filter(x=>x.name).length;counts.candidate=rows.filter(x=>!x.name&&x.state==='candidate').length;counts.collecting=rows.filter(x=>x.state==='collecting').length}applyTotals();drawRoster()};
- if(scope==='all'||scope==='collecting')await read(scope);else {const rows=await optional('/api/history/speakers?scope=legacy',6000);if(requestValid()&&Array.isArray(rows)){successful=2;for(const k of ['confirmed','candidate']){grouped[k]=rows.filter(r=>r.state===k||(k==='candidate'&&r.state==='collecting'&&r.context));counts[k]=grouped[k].filter(x=>x.state===k).length}applyTotals();drawRoster()}}
+ const read=async v=>{let rows=await optional('/api/history/speakers?scope='+encodeURIComponent(v),90000);if(!requestValid()||!Array.isArray(rows))return;successful++;grouped[v]=rows;if(v in counts)counts[v]=rows.length;if(v==='all'){counts.confirmed=rows.filter(x=>x.name).length;counts.candidate=rows.filter(x=>!x.name&&x.state==='candidate').length;counts.collecting=rows.filter(x=>x.state==='collecting').length}applyTotals();drawRoster()};
+ if(scope==='all'||scope==='collecting')await read(scope);else {const rows=await optional('/api/history/speakers?scope=legacy',90000);if(requestValid()&&Array.isArray(rows)){successful=2;for(const k of ['confirmed','candidate']){grouped[k]=rows.filter(r=>r.state===k||(k==='candidate'&&r.state==='collecting'&&r.context));counts[k]=grouped[k].filter(x=>x.state===k).length}applyTotals();drawRoster()}}
  if(!requestValid())return;
  if(retain){if(successful<(scope==='all'||scope==='collecting'?1:2)){staging=false;let retry=$('content').querySelector('.sl-roster-title button');if(retry)retry.disabled=false;let n=$('content').querySelector('[role=status]');if(n)n.textContent='人物名单暂未更新，请刷新重试。';else msg('人物名单暂未更新，请刷新重试。',true);return}const latest=$('content').querySelector('input[aria-label=筛选人物]');if(latest){filter.value=latest.value;filter.oninput()}$('content').replaceChildren(...c.childNodes);staging=false;if(stagedRows)speakerRosterRows=stagedRows;if(selected)speakerRosterSelected=selected;}
  if(!successful)detail.replaceChildren(empty('人物名单暂不可读取','请重新加载本机人物档案。','warning',btn('重试',()=>renderSpeakers(++seq,scope),'small','refresh')));else if(!activePerson&&!filter.value)detail.replaceChildren(empty('请选择人物','在左侧选择人，查看发言和声纹证据。','people'));

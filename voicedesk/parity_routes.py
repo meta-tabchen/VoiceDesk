@@ -5,6 +5,7 @@ They never contact a phone, modify the archive, or access credential storage.
 """
 from contextlib import closing, contextmanager
 from functools import lru_cache
+from hashlib import sha256
 from datetime import date as Date, datetime, timedelta
 import json
 import os
@@ -521,7 +522,7 @@ def day_audio_processing(path,day,local_assets):
 @router.get("/day")
 def get_day(date: str):
     result=validated(day_overview, date)
-    local=cached_asset_hashes()
+    local=cached_asset_hashes(date)
     result['audio_hours']=get_audio_hours(ARCHIVE_DB,date,None,local)
     result['audio_processing']=day_audio_processing(ARCHIVE_DB,date,local)
     return result
@@ -582,16 +583,45 @@ def _receipt(path, mtime_ns, size):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def cached_audio_files(archive_db):
+# lru_cache allows concurrent misses to run the same build. Keep the full
+# archive scan (sync, playback) independent from interactive date lookups.
+_AUDIO_SCAN_LOCK = threading.Lock()
+_DAY_SCAN_LOCK = threading.Lock()
+
+
+def _day_receipt_stems(path, signature, day, assets):
+    # Include explicit record links, exact spans and estimated spans that cross
+    # midnight. Both hour-reader and the day view can reuse this same selection.
+    selected = {a["id"] for a in _day_processing_assets(path, signature, day)}
+    stems = set()
+    for aid, asset in assets.items():
+        if aid not in selected and not any(
+            start.date().isoformat() <= day <= stop.date().isoformat()
+            for start, stop, _ in catalogue_spans(asset, estimate=True)
+        ):
+            continue
+        digest = asset.get("sha256")
+        if not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest):
+            return None  # Legacy or unprepared catalogue: retain the full scan.
+        stems.add(digest)
+        stems.add(digest + "-" + sha256(aid.encode("utf-8")).hexdigest())
+    return stems
+
+
+def cached_audio_files(archive_db, day=None):
     """A file must match the current descriptor's revision and verified vendor receipt."""
     archive_db=Path(archive_db).resolve();root=archive_db.parent/"audio"
     if not root.is_dir():return {}
-    return _cached_audio_files(str(archive_db),physical_signature(archive_db),root.stat().st_mtime_ns)
+    if not is_retained_archive(archive_db) or not day or saved_day(day) != day:
+        day = None
+    with (_DAY_SCAN_LOCK if day else _AUDIO_SCAN_LOCK):
+        return _cached_audio_files(str(archive_db),physical_signature(archive_db),root.stat().st_mtime_ns,day)
 
 
-@lru_cache(maxsize=3)
-def _cached_audio_files(archive_db, signature, dir_mtime):
+@lru_cache(maxsize=8)
+def _cached_audio_files(archive_db, signature, dir_mtime, day=None):
     root=Path(archive_db).parent/"audio";files={};assets=_asset_catalogue(archive_db,signature)
+    stems = _day_receipt_stems(archive_db, signature, day, assets) if day else None
     with os.scandir(root) as directory:entries=list(directory)
     media={}
     for x in entries:
@@ -599,20 +629,24 @@ def _cached_audio_files(archive_db, signature, dir_mtime):
         if ext in {".caf",".wav",".mp3",".m4a",".mp4",".aac",".flac",".ogg"} and not x.is_symlink():
             media.setdefault(Path(x.name).stem,[]).append(x)
     for receipt in (x for x in entries if x.name.endswith(".asset.json") and not x.is_symlink()):
+        # Only skip canonical vendor names for other dates. Unknown filenames
+        # still use the legacy checks. A filename alone never certifies audio.
+        stem = receipt.name.removesuffix(".asset.json")
+        if stems is not None and stem not in stems and re.fullmatch(r"[a-f0-9]{64}(?:-[a-f0-9]{64})?", stem):
+            continue
         try:
             st=receipt.stat();saved=_receipt(receipt.path,st.st_mtime_ns,st.st_size);aid=saved["id"];a=assets.get(aid)
             if not a or a.get("contentRevision")!=saved["contentRevision"]:continue
             sha=saved.get("sha256")
             if not isinstance(sha,str) or not re.fullmatch(r"[a-f0-9]{64}",sha) or (a.get("sha256") and a["sha256"]!=sha):continue
-            stem=receipt.name.removesuffix(".asset.json")
             candidates=[x for x in media.get(stem,[]) if x.is_file(follow_symlinks=False) and x.stat().st_size==saved.get("size")]
             if len(candidates)==1:files[aid]=(sha,Path(candidates[0].path),saved.get("duration"),saved["contentRevision"])
         except (OSError, KeyError, ValueError, TypeError):continue
     return files
 
 
-def cached_asset_hashes():
-    return {aid:entry[0] for aid,entry in cached_audio_files(ARCHIVE_DB).items()}
+def cached_asset_hashes(day=None):
+    return {aid:entry[0] for aid,entry in cached_audio_files(ARCHIVE_DB,day).items()}
 
 
 @router.get("/archive-audio/{sha}")
@@ -722,7 +756,7 @@ def transcript_hours(date: str | None = None, hour: int | None = Query(None, ge=
                      limit: int = Query(30, ge=1, le=100), offset: int = Query(0, ge=0),
                      audio: Literal["all","with","without","pending"]="all"):
     where,args=filter_records(date,hour,"transcript")
-    audio_rows=get_audio_hours(ARCHIVE_DB,date,hour,cached_asset_hashes()) if date!="undated" else []
+    audio_rows=get_audio_hours(ARCHIVE_DB,date,hour,cached_asset_hashes(date)) if date!="undated" else []
     with indexed_reader(ARCHIVE_DB) as c:
         base=" FROM meta_hour_counts m"+where+" AND m.day IS NOT NULL AND m.hour IS NOT NULL"
         rows=[dict(r) for r in c.execute("SELECT m.day AS date,m.hour,m.n AS count"+base,args)]
@@ -896,7 +930,7 @@ def local_hour_transcript(data, history_db):
 @router.get("/hour-reader")
 def get_hour_reader(date: str, hour: int = Query(..., ge=0, le=23)):
     if is_retained_archive(ARCHIVE_DB):
-        files=cached_audio_files(ARCHIVE_DB)
+        files=cached_audio_files(ARCHIVE_DB,date)
         data=validated(hour_reader,date,hour,{aid:v[0] for aid,v in files.items()},{aid:v[3] for aid,v in files.items()})
     else:
         data=validated(hour_reader,date,hour,cached_asset_hashes())
