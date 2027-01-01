@@ -1,59 +1,83 @@
 # VoiceDesk
 
-**Windows 上的个人语音档案。** 从一段录音或 Auday 档案开始，按时间找回原话，听清谁说了什么，再把值得记住的片段整理成回顾。
+**English** · [简体中文](README.zh-CN.md)
 
-[快速开始](#快速开始) · [使用与排错](docs/guide.md) · [模型与许可](docs/models.md) · [架构](docs/architecture.md) · [English](docs/README.en.md)
+**An open-source Windows companion for Auday. Sync recordings, manage speaker profiles and jump from a quote to the original audio.**
 
-![VoiceDesk 时光首页](docs/images/home.png)
+[![Windows checks](https://github.com/meta-tabchen/VoiceDesk/actions/workflows/windows.yml/badge.svg)](https://github.com/meta-tabchen/VoiceDesk/actions/workflows/windows.yml) [![License MIT](https://img.shields.io/badge/license-MIT-25785b)](LICENSE)
 
-> **v0.2.0-rc.1 · 社区预览版**　VoiceDesk 是独立开发的非官方项目，与 Auday 官方没有隶属关系。
+**[Download for Windows x64](https://github.com/meta-tabchen/VoiceDesk/releases/download/v0.2.0-rc.2/VoiceDesk-v0.2.0-rc.2.zip)** · [Quick start](#quick-start) · [Model experiments](docs/experiments.en.md) · [Release notes](https://github.com/meta-tabchen/VoiceDesk/releases/tag/v0.2.0-rc.2)
 
-## 从声音到回顾
+Who promised a first draft by Friday? Search your synced archive for “first draft”, open the matching hour and click a timestamp to hear the conversation around it. If you remember the person better than the wording, start from their profile.
 
-| 想做什么 | 从哪里开始 |
+![VoiceDesk timeline with an hourly recording overview](docs/images/home.png)
+
+## Why VoiceDesk?
+
+- **Open the connection screen, skip the file juggling.** Pair once and opt into automatic sync. VoiceDesk discovers your phone on the same network, checks for changes and resumes interrupted audio transfers.
+- **Give recurring voices a name.** Review anonymous groups, add relationship tags and notes, then check suggested matches across recordings. Manual corrections take priority.
+- **Trace a recap back to the source.** Browse by day or hour, read synced reflections and replay the exact passage. New recaps require a separately configured local AI service.
+- **Start with a single file.** Transcribe locally, correct the text and export Markdown without an Auday account or cloud API key. Try Qwen on CPU or MOSS on compatible NVIDIA hardware.
+
+> **v0.2.0-rc.2 · Community preview** with a Chinese interface. VoiceDesk is independent of Auday. Phone sync has been tested with simulated records. End-to-end pairing with a physical phone still needs verification.
+
+## Which desktop tool fits?
+
+| If you want to… | Start with |
 | --- | --- |
-| 核对一段原话 | 在「本机录音」导入音频，点击转录旁的时间戳回听，修改文字后导出 Markdown。 |
-| 确认谁在说话 | 先用匿名编号区分发言。获得授权后可登记声纹，用另一段录音查看相似候选。档案中的关系、标签和备注可在「人物」管理。 |
-| 找回某天的事 | 连接 iPhone 后，在「时光」按日、按小时浏览已同步的档案。用「搜索」查找出处，回到原始记录核对。 |
-| 整理当天的回顾 | 「每日回顾」可查看已同步内容。要另生成本机版本，需要单独配置本地 AI 服务，默认关闭。 |
+| Use the official desktop app on an Apple silicon Mac | [Auday Desktop](https://auday.cn/desktop) |
+| Ask a desktop agent to work with Auday sources on Mac or Windows | [Auday Skill](https://github.com/666ghj/auday-skill) |
+| Browse a Windows timeline, review voices and edit transcripts directly | **VoiceDesk** uses Auday Skill for connectivity. No desktop AI agent is required for everyday use. |
 
-## 快速开始
+### From “Speaker 03” to a person you can find again
 
-在 [GitHub 仓库](https://github.com/meta-tabchen/VoiceDesk) 选择 **Code → Download ZIP**，解压到 Windows x64 上的独立可写目录。避免使用云盘同步目录，也不要覆盖现有资料库。首次安装需要联网，脚本会自动准备 uv 和 Python。
+1. Listen to several clips. A speaker number can change between recordings, and a group may contain more than one voice.
+2. Add a name, relationship, tags and notes. With consent, enroll a voice manually or opt into reference selection from multiple named recordings.
+3. Check suggested matches against the audio. Weak matches can stay anonymous. You can review past utterances by person and correct mistakes.
+4. Turning off automatic enrollment clears automatic references and matches while keeping manual annotations. Do not use similarity scores for authentication.
 
-| 使用方式 | 在项目目录中操作 | 会安装什么 |
+### How much is automatic?
+
+| When | What you do | What VoiceDesk does |
 | --- | --- | --- |
-| 完整安装 | 双击 **`Install-VoiceDesk.cmd`** | 工作台、手机同步、说话人模型、转录与时间对齐。检测到 NVIDIA 环境时另装 CUDA 版 PyTorch 和 MOSS。 |
-| 仅用 CPU | 在 PowerShell 运行 `.\Install-VoiceDesk.cmd -CPU` | 使用 CPU 版 PyTorch 和 Qwen，跳过 MOSS。 |
-| 先看界面 | 双击 **`Start-VoiceDesk.cmd`** | 仅准备工作台。初始资料库为空，后续可[按需安装组件](docs/guide.md#按需安装)。 |
+| First connection | Pair on the same LAN, grant read-only access to text and audio, enable automatic sync | Remembers the paired service. Automatic sync is off by default. |
+| Each session | Keep VoiceDesk running and open the Auday connection screen on your phone | Detects changes, fetches new recordings or resumes missing audio without duplicating active jobs. |
+| After audio verification | Disconnect your phone if you like | A configured archive worker can continue locally. Explicit pauses are respected. |
 
-安装完成后，打开 [本机工作台](http://127.0.0.1:18765/)。装好模型后，建议先导入一段 **10 到 20 秒**的清晰单人录音。看到转录后，点时间戳核对原声。没有手机也能走完这一步。
+Automatic archive re-transcription needs a separate GPU worker and a verified BF16 task plan. Standard setup does not provision this worker. Files imported directly stay separate from the phone timeline.
 
-日常双击 `Start-VoiceDesk.cmd`。**关闭窗口后服务仍可能运行。** 等任务结束，再用 `.\Start-VoiceDesk.cmd -Stop` 停止本目录的服务。切换到 CPU 时用 `.\Start-VoiceDesk.cmd -CPU` 重新启动。
+## Quick start
 
-## 设备与空间
+[Download the ZIP](https://github.com/meta-tabchen/VoiceDesk/releases/download/v0.2.0-rc.2/VoiceDesk-v0.2.0-rc.2.zip) and extract it to a new writable folder outside cloud sync. Initial setup needs internet access and prepares uv and Python.
 
-- **系统**　Windows x64、Windows PowerShell。工作台使用 Python 3.12，手机同步使用单独的 Python 3.13 环境。启动器优先使用 Edge 或 Chrome。
-- **转录**　Qwen 支持 CPU，处理长录音会更慢。MOSS 需要支持 BF16 的 NVIDIA 显卡和兼容 CUDA 12.8 版 PyTorch 的驱动。尚未建立最低内存或显存配置表。
-- **存储**　Qwen 和对齐模型约 6 GB，MOSS 另需约 1.8 GB。还要预留运行库、下载缓存、音频原件和处理副本的空间。
-- **可选服务**　手机同步需要支持工作流连接的 Auday 和同一局域网。完整安装不包含生成回顾的语言模型服务。
+| Goal | Run | Installs |
+| --- | --- | --- |
+| Full setup | Double-click `Install-VoiceDesk.cmd` | Workspace, phone sync, speaker models, Qwen and alignment. Adds CUDA PyTorch and MOSS on supported NVIDIA systems. |
+| CPU only | `.\Install-VoiceDesk.cmd -CPU` in PowerShell | CPU PyTorch and Qwen, skips MOSS. |
+| Preview the UI | Double-click `Start-VoiceDesk.cmd` | Workspace only, initially empty. |
 
-![设置中的本机配置与组件状态](docs/images/settings.png)
+Open [the local workspace](http://127.0.0.1:18765/). Once the models are ready, select **本机录音 → 导入音频** and import 10–20 seconds of clear speech you have permission to process. Click a timestamp to check the audio.
 
-## 数据在哪里
+Use `Start-VoiceDesk.cmd` for later launches. Closing the window can leave the service running. After jobs finish, run `.\Start-VoiceDesk.cmd -Stop` to stop it.
 
-服务只监听 `127.0.0.1:18765`。录音、声纹、转录和设置保存在项目下的 `data/`。请把整个工作目录视为私人资料，导出的明文文件也一样。手机配对和本地 AI 需要分别启用。使用第三方本地服务前，请确认它如何处理输入。
+## Hardware and privacy
 
-[数据保护与问题报告](SECURITY.md) · [常见问题](docs/guide.md#常见问题) · [开发与测试](CONTRIBUTING.md) · [版本变化](CHANGELOG.md)
+Windows x64, Python 3.12 and a separate Python 3.13 environment for sync. Qwen and the aligner need about 6 GB of weights. MOSS adds about 1.8 GB and needs BF16 support and a compatible CUDA 12.8 driver. Allow extra space for libraries, caches and recordings.
 
-## 声纹与隐私
+![Local settings and component status](docs/images/settings.png)
 
-在「本机配置」中手动开启自动登记前，请取得相关人员的授权。VoiceDesk 会在已命名人物的多段录音中排除重叠、削波与低质量片段，比较两种声纹模型。跨录音证据不足时保留匿名编号。关闭此选项会清除自动参考和匹配记录，保留人工标注。
+The workspace listens on loopback. Keep the entire project folder private after setup. Audio, transcripts, voiceprints and settings under `data/` are not encrypted by VoiceDesk. Check how any AI service handles your input before enabling it.
 
-应用的回顾功能默认使用本机服务。开发者可另行运行 `python scripts/check_summary.py`，用虚构文本检查外部兼容接口的小时和全天总结。该脚本只读取进程环境中的 `OPENAI_BASE_URL`、`OPENAI_MODEL` 和 `OPENAI_API_KEY`，可能产生两次调用费用，不读取录音库。
+Developers can run `python scripts/check_summary.py` with `OPENAI_BASE_URL`, `OPENAI_MODEL` and `OPENAI_API_KEY` in the process environment. It makes two potentially billable requests with fictional text and does not read the recording library.
 
-## 许可与致谢
+## Help improve VoiceDesk
 
-VoiceDesk 自有代码采用 [MIT 许可证](LICENSE)。依赖和模型由安装程序按需获取，沿用各自的条款。感谢 [Auday Skill](https://github.com/666ghj/auday-skill)、[Qwen](https://huggingface.co/Qwen)、[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) 及其他上游项目。详见[来源、版本与许可](docs/models.md)。
+If VoiceDesk helped you find a conversation, a **Star** helps other Windows users discover it. For [bug reports](https://github.com/meta-tabchen/VoiceDesk/issues), share your system, hardware and reproducible steps using synthetic data. Never attach private audio, transcripts, voiceprints or pairing files.
 
-项目归维护者 [meta-tabchen](https://github.com/meta-tabchen) 所有，由 Codex（OpenAI）协助工程开发。VoiceDesk 非 Auday 官方产品。
+[Model experiments](docs/experiments.en.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Setup guide (中文)](docs/guide.md) · [Architecture (中文)](docs/architecture.md)
+
+## License and credits
+
+Original VoiceDesk code is available under [MIT](LICENSE). Dependencies and models retain their own [licenses](docs/models.md). Thanks to [Auday Skill](https://github.com/666ghj/auday-skill), [Qwen](https://huggingface.co/Qwen) and [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx).
+
+Maintained by [meta-tabchen](https://github.com/meta-tabchen) with engineering assistance from Codex (OpenAI).

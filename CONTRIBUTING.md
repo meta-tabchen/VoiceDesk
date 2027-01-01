@@ -48,7 +48,7 @@ Invoke-RestMethod http://127.0.0.1:18765/api/ui-version
 
 ## 提交改动前
 
-1. 将界面、核心逻辑和本机设置分开。路径通过 [local_settings.py](local_settings.py) 解析，缺少可选组件时保留基础工作台。
+1. 将界面、核心逻辑和本机设置分开。路径通过 [local_settings.py](voicedesk/local_settings.py) 解析，缺少可选组件时保留基础工作台。
 2. 给修复补充可重复的测试。修改人物归属时检查匿名分组和人工确认，修改安装器时检查空目录、重复执行与中断恢复。
 3. 对界面修改，在空库和合成数据下检查宽窄窗口、键盘操作、错误提示及重复启动。
 4. 查看 `git status --short`、`git diff --cached --stat` 和 `git diff --cached`。逐个检查待提交文件，特别是截图和新增脚本。不要提交运行目录、设备标识或下载的模型。

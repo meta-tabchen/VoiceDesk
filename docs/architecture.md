@@ -1,6 +1,6 @@
 # 架构与数据流
 
-[返回首页](../README.md) · [安装与排错](guide.md) · [模型路径](models.md) · [开发调试](../CONTRIBUTING.md)
+[返回首页](../README.zh-CN.md) · [安装与排错](guide.md) · [模型路径](models.md) · [开发调试](../CONTRIBUTING.md)
 
 ## 目录
 
@@ -36,13 +36,13 @@ flowchart TD
 | 范围 | 入口 | 关键行为 |
 | --- | --- | --- |
 | 启动 | [Start-VoiceDesk.ps1](../Start-VoiceDesk.ps1) | 准备虚拟环境，核对端口所属进程，等待 UI 版本接口，尝试复用专用浏览器窗口 |
-| 工作台 | [index.html](../index.html) · [ui_shell.py](../ui_shell.py) | 组合页面、样式与脚本。启动时计算界面版本，修改文件后重启服务 |
-| 本机配置 | [local_settings.py](../local_settings.py) · [setup_routes.py](../setup_routes.py) | 读取 `data/setup.json`，保存前校验本机路径与请求来源 |
-| 录音与声纹 | [voicedesk/app.py](../app.py) · [qwen_engine.py](../qwen_engine.py) | 解码为 16 kHz 单声道，转录并保存片段。声纹登记和相似候选查询是两个独立操作 |
-| 同步 | [auday_bridge.py](../auday_bridge.py) · [auday_sync_fast.py](../auday_sync_fast.py) | 在独立进程调用上游客户端，按授权范围获取档案与音频 |
-| 档案与人物 | [parity_routes.py](../parity_routes.py) · [person_context.py](../person_context.py) · [voice_visibility.py](../voice_visibility.py) | 读取档案、人物备注和处理状态，区分局部匿名分组与已确认身份 |
-| 搜索与回顾 | [assistant_engine.py](../assistant_engine.py) · [insights_engine.py](../insights_engine.py) · [period_summaries.py](../period_summaries.py) | 检索引用、组织回顾材料、读取已保存的周期总结 |
-| 导出 | [export_routes.py](../export_routes.py) · [archive_export.py](../archive_export.py) | 按选择范围生成明文导出文件 |
+| 工作台 | [index.html](../web/index.html) · [ui_shell.py](../voicedesk/ui_shell.py) | 组合页面、样式与脚本。启动时计算界面版本，修改文件后重启服务 |
+| 本机配置 | [local_settings.py](../voicedesk/local_settings.py) · [setup_routes.py](../voicedesk/setup_routes.py) | 读取 `data/setup.json`，保存前校验本机路径与请求来源 |
+| 录音与声纹 | [voicedesk/app.py](../voicedesk/app.py) · [qwen_engine.py](../voicedesk/qwen_engine.py) | 解码为 16 kHz 单声道，转录并保存片段。声纹登记和相似候选查询是两个独立操作 |
+| 同步 | [auday_bridge.py](../voicedesk/auday_bridge.py) · [auday_sync_fast.py](../voicedesk/auday_sync_fast.py) | 在独立进程调用上游客户端，按授权范围获取档案与音频 |
+| 档案与人物 | [parity_routes.py](../voicedesk/parity_routes.py) · [person_context.py](../voicedesk/person_context.py) · [voice_visibility.py](../voicedesk/voice_visibility.py) | 读取档案、人物备注和处理状态，区分局部匿名分组与已确认身份 |
+| 搜索与回顾 | [assistant_engine.py](../voicedesk/assistant_engine.py) · [insights_engine.py](../voicedesk/insights_engine.py) · [period_summaries.py](../voicedesk/period_summaries.py) | 检索引用、组织回顾材料、读取已保存的周期总结 |
+| 导出 | [export_routes.py](../voicedesk/export_routes.py) · [archive_export.py](../voicedesk/archive_export.py) | 按选择范围生成明文导出文件 |
 
 ## 本机数据
 
