@@ -1,0 +1,26 @@
+name: 提出改进建议
+description: 描述具体任务和希望看到的变化。
+title: "[建议] "
+body:
+  - type: markdown
+    attributes:
+      value: 请用虚构场景说明需求。请勿上传真实录音、转录、人物资料或设备配对信息。
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 你希望完成什么任务
+      description: 简述目前的操作和遇到的困难。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 改进后会怎样使用
+      description: 描述操作过程和可以验证的结果。
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: 可选方案与限制
+      description: 例如需要离线使用、仅有 CPU、希望避免保存某类信息。
